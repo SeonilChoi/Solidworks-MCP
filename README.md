@@ -77,15 +77,22 @@
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/alisamsam/solidworks-mcp.git
-cd solidworks-mcp
+git clone https://github.com/SeonilChoi/Solidworks-MCP.git
+cd Solidworks-MCP
 ```
 
-### 2. Install Dependencies
+### 2. Create a Virtual Environment & Install Dependencies
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
+
+> **Note:** `asyncio-compat` was removed from `requirements.txt` — it is not
+> needed (`asyncio` is part of the Python standard library) and caused
+> `pip install` to fail.
 
 ### 3. Configure Claude Desktop
 
@@ -97,11 +104,17 @@ Add the following to your `claude_desktop_config.json`:
 {
   "mcpServers": {
     "solidworks": {
-      "command": "python",
-      "args": ["C:\\path\\to\\solidworks-mcp\\solidworks_mcp_server.py"]
+      "command": "C:\\path\\to\\Solidworks-MCP\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\path\\to\\Solidworks-MCP\\solidworks_mcp_server.py"]
     }
   }
 }
+```
+
+**Claude Code** (alternative):
+
+```powershell
+claude mcp add solidworks -- "C:\path\to\Solidworks-MCP\.venv\Scripts\python.exe" "C:\path\to\Solidworks-MCP\solidworks_mcp_server.py"
 ```
 
 ### 4. Launch
