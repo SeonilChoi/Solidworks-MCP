@@ -74,9 +74,48 @@
 
 ## ⚡ Quick Start
 
+### 0. Install Prerequisites (Git, Python)
+
+Skip any step you already have. Run the commands in **PowerShell** (not as Administrator).
+
+**Git**
+
+```powershell
+winget install --id Git.Git -e
+```
+
+Or download the installer from [git-scm.com](https://git-scm.com/downloads/win).
+
+**Python 3.10+** (3.12 recommended)
+
+```powershell
+winget install Python.Python.3.12
+```
+
+Or download it from [python.org](https://www.python.org/downloads/windows/) and check **"Add python.exe to PATH"** during setup.
+
+**Close and reopen PowerShell**, then verify:
+
+```powershell
+git --version
+python --version
+```
+
+> **`Python was not found; run without arguments to install from the Microsoft Store`?**
+> Python is not installed yet, or Windows' Store shortcut runs before the real Python.
+> Install Python as above, open a new terminal, and if the message persists turn off
+> `python.exe` and `python3.exe` under **Settings → Apps → Advanced app settings → App execution aliases**.
+> You can also use the launcher instead: `py -3.12 -m venv .venv`.
+
+**Allow PowerShell scripts** (needed for `Activate.ps1`)
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
 ### 1. Clone the Repository
 
-```bash
+```powershell
 git clone https://github.com/SeonilChoi/Solidworks-MCP.git
 cd Solidworks-MCP
 ```
@@ -87,18 +126,38 @@ cd Solidworks-MCP
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements.txt "mcp>=1.0.0,<2"
 ```
 
-> **Note:** `asyncio-compat` was removed from `requirements.txt` — it is not
+Check that the key packages import correctly:
+
+```powershell
+python -c "import win32com.client, mcp; print('OK')"
+```
+
+> **Note:** This server is written for the **MCP Python SDK 1.x**. With `mcp` 2.x the server
+> fails at startup with `AttributeError: 'Server' object has no attribute 'list_tools'`,
+> so keep `mcp` below 2 as in the command above.
+>
+> `asyncio-compat` was removed from `requirements.txt` — it is not
 > needed (`asyncio` is part of the Python standard library) and caused
 > `pip install` to fail.
+
+Optionally, confirm the server starts (it waits silently for Claude; press `Ctrl+C` to stop):
+
+```powershell
+python solidworks_mcp_server.py
+```
 
 ### 3. Configure Claude Desktop
 
 Add the following to your `claude_desktop_config.json`:
 
 **Location:** `C:\Users\YOUR_NAME\AppData\Roaming\Claude\claude_desktop_config.json`
+
+> If the file does not exist, open Claude Desktop → **Settings → Developer → Edit Config**;
+> this creates it and opens its folder. Replace `C:\path\to\Solidworks-MCP` below with your
+> clone path, and use `\\` for each backslash inside JSON.
 
 ```json
 {
@@ -123,6 +182,21 @@ claude mcp add solidworks -- "C:\path\to\Solidworks-MCP\.venv\Scripts\python.exe
 2. Restart **Claude Desktop**
 3. In Claude, type: *"Connect to SolidWorks"*
 4. Start designing! 🎉
+
+---
+
+## 🩺 Troubleshooting
+
+Claude Desktop writes the server log to `%APPDATA%\Claude\logs\mcp-server-solidworks.log`.
+
+| Error in the log | Fix |
+|------------------|-----|
+| `ModuleNotFoundError: No module named 'win32com'` | `.\.venv\Scripts\python.exe -m pip install pywin32` |
+| `ModuleNotFoundError: No module named 'mcp'` | `.\.venv\Scripts\python.exe -m pip install -r requirements.txt "mcp>=1.0.0,<2"` |
+| `AttributeError: 'Server' object has no attribute 'list_tools'` | `mcp` 2.x is installed: `.\.venv\Scripts\python.exe -m pip install "mcp>=1.0.0,<2"` |
+| `No matching distribution found for ...` | Remove that line from `requirements.txt` and install again |
+
+After any fix, fully quit Claude Desktop (right-click the tray icon → **Quit**) and start it again.
 
 ---
 
